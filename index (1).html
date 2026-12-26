@@ -106,7 +106,7 @@ $('rk').innerHTML='<div class=w><table><tr><th>Status</th><th class=n>SKU</th><t
 $('xs').onclick=()=>book('Rekap_selisih_Kudus.xlsx',Object.fromEntries([['Compare PM',compare().map(c=>({Artikel:c.name,'SKU Plus':c.plus.join('; '),'Pcs Plus':c.P,'SKU Minus':c.min.join('; '),'Pcs Minus':c.N,Hasil:c.hasil}))],...KINDS.map(n=>[n,pick(n).map(x=>({'SKU Code':x.s,'SKU Name':x.n,Stok:x.stk,Scan:x.q,Selisih:x.d,Keterangan:x.note||''}))])]));
 [1,2,3,4].forEach(i=>$('t'+i).onclick=()=>tab(i));tab(1);
 
-let C={u:'',p:'',rev:0},timer,busy=0,again=0;try{C=JSON.parse(localStorage.getItem(KEY+'o'))||C}catch(e){}
+let C={u:'https://script.google.com/macros/s/AKfycbyW19pfR1aG46I0IM60SNhVJmLaQWb9E_mACdTdbZdu2NcBaiPgsLV5POxxWBPPny8jfw/exec',p:'',rev:0},timer,busy=0,again=0;try{C=JSON.parse(localStorage.getItem(KEY+'o'))||C}catch(e){}
 const keep=()=>{try{localStorage.setItem(KEY+'o',JSON.stringify(C))}catch(e){}},note=t=>$('on').textContent=t;
 async function api(body){const r=await fetch(C.u,{method:'POST',body:JSON.stringify({...body,pin:C.p})}),j=await r.json();if(j.error)throw Error(j.error);return j}
 async function push(){if(!C.u)return;if(busy){again=1;return}busy=1;note('Menyimpan online\u2026');try{const j=await api({action:'save',rev:C.rev,data:JSON.stringify(S),lines:S.k.flatMap((k,i)=>Object.keys(k.i).map(s=>[i+1,k.sto,s,M[s]?.n||s,k.i[s]]))});C.rev=j.rev;keep();note('Tersimpan online '+new Date().toLocaleTimeString('id-ID'))}catch(e){note('\u26a0 BELUM tersimpan online: '+e.message)}busy=0;if(again){again=0;push()}}
