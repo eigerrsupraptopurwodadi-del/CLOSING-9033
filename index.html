@@ -35,6 +35,7 @@ td.Klop,td.Minus,td.Plus,td.Plusm,td.Allocated{font-weight:600}td .Plusm{display
 </style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap"></head><body><main>
 <h1>Closing Mega Bazaar Kudus (9033)</h1>
 <div class="row"><button class="p" id="upb">⬆ Upload stok terbaru</button><input type="file" id="up" accept=".xlsx,.xls,.csv" hidden><small id="info">Belum ada stok. Upload tarikan stok dulu.</small></div>
+<div class="row"><small id="on">Belum tersambung online</small></div>
 <div class="row"><button id="t1">Scan koli</button><button id="t2">Cek stok</button><button id="t3">Daftar koli</button><button id="t4">Rekap selisih</button></div>
 <section id="s1"><div class="row"><b id="kn"></b><input id="sto" class="g" placeholder="No. STO (boleh diisi nanti)"></div>
 <div class="row"><input id="sc" class="g" placeholder="Scan SKU di sini lalu Enter" autocomplete="off"><input id="q" type="number" value="1" min="1" style="width:70px" aria-label="Qty per scan"></div>
@@ -42,7 +43,7 @@ td.Klop,td.Minus,td.Plus,td.Plusm,td.Allocated{font-weight:600}td .Plusm{display
 <div class="row"><button class="p" id="close">Tutup koli &amp; mulai koli baru</button></div></section>
 <section id="s2" hidden><div class="row" id="sum"></div><div class="row"><select id="f"><option value="">Semua</option><option>Klop</option><option>Minus</option><option>Plus</option><option>Plus Minus</option><option>Allocated</option></select><input id="find" class="g" placeholder="Cari nama / SKU"><button id="xa" class="p">Unduh Excel rekap</button></div><div class="w"><table id="ct"></table></div></section>
 <section id="s4" hidden><div class="row"><button class="p" id="xs">Unduh Excel selisih</button></div><div id="rk"></div></section>
-<section id="s3" hidden><div class="w"><table id="lt"></table></div><div class="row"><button id="bk">Unduh backup</button><label>Pulihkan backup <input type="file" id="rs" accept=".json"></label><button id="rst">Hapus semua scan</button></div></section>
+<section id="s3" hidden><h2>Simpan online (Google Sheets)</h2><div class="row"><input id="ou" class="g" placeholder="Link Web App Apps Script"><input id="op" type="password" placeholder="PIN"><button id="os" class="p">Sambungkan</button><button id="ol">Ambil dari online</button></div><div class="w"><table id="lt"></table></div><div class="row"><button id="bk">Unduh backup</button><label>Pulihkan backup <input type="file" id="rs" accept=".json"></label><button id="rst">Hapus semua scan</button></div></section>
 </main><script>
 const RAW=[],M={};const W='WA-FL-01-00',P='SA-TR-01-00',BINS={};RAW.forEach(r=>M[r[0]]={n:r[1],g:r[2],s:r[3],b:BINS[r[0]],v:undefined});
 const avail=s=>M[s].v??M[s].s,al=s=>M[s].al??Math.max(0,M[s].s-avail(s)),tag=s=>al(s)>0?' <b class="Plusm">⚠ ALLOCATED '+al(s)+'</b>':'',binTxt=s=>M[s].b?M[s].b.map(([bin,q])=>bin+' ('+q+')').join(', '):M[s].s?P:'-';
@@ -104,4 +105,14 @@ function rekap(){const data=KINDS.map(n=>[n,pick(n)]),sum=(v,f)=>v.reduce((a,x)=
 $('rk').innerHTML='<div class=w><table><tr><th>Status</th><th class=n>SKU</th><th class=n>Pcs kurang</th><th class=n>Pcs lebih</th></tr>'+data.map(([n,v])=>`<tr><td class="${cls(n)}"><span class="st">${n}</span></td><td class=n>${v.length}</td><td class=n>${sum(v,x=>Math.max(0,-x.d))}</td><td class=n>${sum(v,x=>Math.max(0,x.d))}</td></tr>`).join('')+'</table></div><h2>Compare artikel plus minus</h2><div class=w><table><tr><th>Artikel</th><th>SKU plus</th><th>SKU minus</th><th>Hasil</th></tr>'+(compare().map(c=>`<tr><td>${E(c.name)}</td><td class="Plus"><span class="st">${c.plus.map(E).join('<br>')}</span></td><td class="Minus"><span class="st">${c.min.map(E).join('<br>')}</span></td><td>${c.hasil}</td></tr>`).join('')||'<tr><td colspan=4>Belum ada plus minus.</td></tr>')+'</table></div>'+data.map(([n,v])=>`<h2 class="${cls(n)}">${n}</h2><div class=w><table><tr><th>Artikel</th><th class=n>Stok</th><th class=n>Scan</th><th class=n>Selisih</th></tr>${v.slice(0,200).map(x=>`<tr><td>${E(x.n)}<br><small>${E(x.s)}${x.note?' · '+E(x.note):''}</small></td><td class=n>${x.stk}</td><td class=n>${x.q}</td><td class=n>${x.d}</td></tr>`).join('')||'<tr><td colspan=4>Tidak ada.</td></tr>'}${v.length>200?`<tr><td colspan=4><small>Tampil 200 dari ${v.length}. Unduh Excel untuk semua.</small></td></tr>`:''}</table></div>`).join('')}
 $('xs').onclick=()=>book('Rekap_selisih_Kudus.xlsx',Object.fromEntries([['Compare PM',compare().map(c=>({Artikel:c.name,'SKU Plus':c.plus.join('; '),'Pcs Plus':c.P,'SKU Minus':c.min.join('; '),'Pcs Minus':c.N,Hasil:c.hasil}))],...KINDS.map(n=>[n,pick(n).map(x=>({'SKU Code':x.s,'SKU Name':x.n,Stok:x.stk,Scan:x.q,Selisih:x.d,Keterangan:x.note||''}))])]));
 [1,2,3,4].forEach(i=>$('t'+i).onclick=()=>tab(i));tab(1);
+
+let C={u:'',p:'',rev:0},timer,busy=0,again=0;try{C=JSON.parse(localStorage.getItem(KEY+'o'))||C}catch(e){}
+const keep=()=>{try{localStorage.setItem(KEY+'o',JSON.stringify(C))}catch(e){}},note=t=>$('on').textContent=t;
+async function api(body){const r=await fetch(C.u,{method:'POST',body:JSON.stringify({...body,pin:C.p})}),j=await r.json();if(j.error)throw Error(j.error);return j}
+async function push(){if(!C.u)return;if(busy){again=1;return}busy=1;note('Menyimpan online\u2026');try{const j=await api({action:'save',rev:C.rev,data:JSON.stringify(S),lines:S.k.flatMap((k,i)=>Object.keys(k.i).map(s=>[i+1,k.sto,s,M[s]?.n||s,k.i[s]]))});C.rev=j.rev;keep();note('Tersimpan online '+new Date().toLocaleTimeString('id-ID'))}catch(e){note('\u26a0 BELUM tersimpan online: '+e.message)}busy=0;if(again){again=0;push()}}
+const localSave=save;save=()=>{localSave();if(C.u){note('Belum tersimpan online\u2026');clearTimeout(timer);timer=setTimeout(push,1500)}};
+$('ou').value=C.u;$('op').value=C.p;
+$('os').onclick=()=>{C.u=$('ou').value.trim();C.p=$('op').value;keep();push()};
+let sure=0;$('ol').onclick=async()=>{if(!C.u)return note('Sambungkan dulu.');if(!sure){sure=1;note('Data di perangkat ini akan diganti. Klik sekali lagi untuk melanjutkan.');setTimeout(()=>sure=0,5000);return}sure=0;try{const j=await api({action:'load'});if(!j.data)return note('Belum ada data online.');S=JSON.parse(j.data);C.rev=j.rev;keep();localSave();draw();note('Data online sudah diambil.')}catch(e){note('Gagal mengambil: '+e.message)}};
+if(C.u)push();
 </script></body></html>
